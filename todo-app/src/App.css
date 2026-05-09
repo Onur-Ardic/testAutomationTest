@@ -195,3 +195,41 @@
   font-size: 0.9rem;
   margin-top: 1rem;
 }
+
+/* ── Assignee ── */
+.todo-input-area {
+  width: 100%;
+  max-width: 500px;
+  margin-bottom: 1.2rem;
+}
+
+.todo-input-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.assignee-input {
+  width: 160px;
+  flex-shrink: 0;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.assignee-input:focus {
+  border-color: #6366f1;
+}
+
+.assignee-badge {
+  background: #ede9fe;
+  color: #6d28d9;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
