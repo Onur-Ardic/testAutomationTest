@@ -100,6 +100,75 @@ function StatusSelector({ currentStatus, onChange, disabled }) {
   );
 }
 
+/* ── Todo Kartı ── */
+function TodoCard({ todo, isAdmin, user, regularUsers, onUpdateStatus, onDelete, onUpdateAssignee }) {
+  const statusConfig = STATUS_CONFIG[todo.status];
+  const canEdit = isAdmin || todo.assignee === user.username;
+  const statusIdx = STATUS_ORDER.indexOf(todo.status);
+
+  return (
+    <div className={`kanban-card kanban-card--${todo.status}`} id={`todo-${todo.id}`}>
+      <div className="kanban-card-header">
+        <span className={`todo-text ${todo.status === "done" ? "done" : ""}`}>
+          {todo.text}
+        </span>
+        {isAdmin && (
+          <button
+            className="delete-btn"
+            onClick={() => onDelete(todo.id)}
+            title="Sil"
+          >
+            ✕
+          </button>
+        )}
+      </div>
+
+      <div className="kanban-card-meta">
+        {todo.assignee && (
+          <span className="assignee-badge">👤 {todo.assignee}</span>
+        )}
+        {isAdmin && (
+          <select
+            className="assignee-select-mini"
+            value={todo.assignee}
+            onChange={(e) => onUpdateAssignee(todo.id, e.target.value)}
+          >
+            <option value="">Atanmamış</option>
+            {regularUsers.map((u) => (
+              <option key={u.username} value={u.username}>
+                {u.username}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      {canEdit && (
+        <div className="kanban-card-actions">
+          {statusIdx > 0 && (
+            <button
+              className={`move-btn move-btn--left move-btn--${STATUS_ORDER[statusIdx - 1]}`}
+              onClick={() => onUpdateStatus(todo.id, STATUS_ORDER[statusIdx - 1])}
+              title={`← ${STATUS_CONFIG[STATUS_ORDER[statusIdx - 1]].label}`}
+            >
+              ← {STATUS_CONFIG[STATUS_ORDER[statusIdx - 1]].label}
+            </button>
+          )}
+          {statusIdx < STATUS_ORDER.length - 1 && (
+            <button
+              className={`move-btn move-btn--right move-btn--${STATUS_ORDER[statusIdx + 1]}`}
+              onClick={() => onUpdateStatus(todo.id, STATUS_ORDER[statusIdx + 1])}
+              title={`${STATUS_CONFIG[STATUS_ORDER[statusIdx + 1]].label} →`}
+            >
+              {STATUS_CONFIG[STATUS_ORDER[statusIdx + 1]].label} →
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ── Todo Uygulaması ── */
 function TodoApp({ user, onLogout }) {
   const isAdmin = user.role === "admin";
@@ -112,9 +181,13 @@ function TodoApp({ user, onLogout }) {
   ]);
   const [input, setInput] = useState("");
   const [selectedAssignee, setSelectedAssignee] = useState("");
-  const [filterStatus, setFilterStatus] = useState("all");
 
   const regularUsers = USERS.filter((u) => u.role === "user");
+
+  /* Kullanıcıya göre filtrelenmiş todolar */
+  const myTodos = todos.filter(
+    (t) => isAdmin || t.assignee === user.username
+  );
 
   const addTodo = () => {
     const trimmed = input.trim();
@@ -145,20 +218,6 @@ function TodoApp({ user, onLogout }) {
     setTodos((prev) =>
       prev.map((t) => (t.id === id ? { ...t, assignee: newAssignee } : t))
     );
-  };
-
-  /* Filtreleme: Admin tüm todoları, kullanıcı sadece kendine atanmışları görür */
-  const visibleTodos = todos.filter((t) => {
-    if (!isAdmin && t.assignee !== user.username) return false;
-    if (filterStatus !== "all" && t.status !== filterStatus) return false;
-    return true;
-  });
-
-  const todoCounts = {
-    all: isAdmin ? todos.length : todos.filter((t) => t.assignee === user.username).length,
-    todo: todos.filter((t) => (isAdmin || t.assignee === user.username) && t.status === "todo").length,
-    "in-progress": todos.filter((t) => (isAdmin || t.assignee === user.username) && t.status === "in-progress").length,
-    done: todos.filter((t) => (isAdmin || t.assignee === user.username) && t.status === "done").length,
   };
 
   return (
@@ -213,97 +272,35 @@ function TodoApp({ user, onLogout }) {
         </div>
       )}
 
-      {/* Filtre Tabları */}
-      <div className="filter-tabs">
-        {[
-          { key: "all", label: "Tümü" },
-          { key: "todo", label: "Yapılacak" },
-          { key: "in-progress", label: "Devam Ediyor" },
-          { key: "done", label: "Tamamlandı" },
-        ].map((f) => (
-          <button
-            key={f.key}
-            className={`filter-tab ${filterStatus === f.key ? "active" : ""}`}
-            onClick={() => setFilterStatus(f.key)}
-          >
-            {f.label}
-            <span className="filter-count">{todoCounts[f.key]}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Todo Listesi */}
-      <div className="todo-list">
-        {visibleTodos.length === 0 && (
-          <div className="empty-msg">
-            <span className="empty-icon">📭</span>
-            <p>
-              {filterStatus === "all"
-                ? isAdmin
-                  ? "Henüz görev yok. Yeni bir şeyler ekle!"
-                  : "Size atanmış görev bulunmuyor."
-                : "Bu kategoride görev yok."}
-            </p>
-          </div>
-        )}
-        {visibleTodos.map((todo) => {
-          const statusConfig = STATUS_CONFIG[todo.status];
-          const canEdit = isAdmin || todo.assignee === user.username;
+      {/* Kanban Board */}
+      <div className="kanban-board">
+        {STATUS_ORDER.map((status) => {
+          const config = STATUS_CONFIG[status];
+          const columnTodos = myTodos.filter((t) => t.status === status);
 
           return (
-            <div
-              className={`todo-item todo-item--${todo.status}`}
-              key={todo.id}
-              id={`todo-${todo.id}`}
-            >
-              <div className="todo-item-top">
-                <div className="todo-item-left">
-                  <span className={`status-indicator status-indicator--${todo.status}`}>
-                    {statusConfig.emoji}
-                  </span>
-                  <span className={`todo-text ${todo.status === "done" ? "done" : ""}`}>
-                    {todo.text}
-                  </span>
-                </div>
-                <div className="todo-item-right">
-                  {todo.assignee && (
-                    <span className="assignee-badge">👤 {todo.assignee}</span>
-                  )}
-                  {isAdmin && (
-                    <button
-                      className="delete-btn"
-                      onClick={() => deleteTodo(todo.id)}
-                      title="Sil"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
+            <div className={`kanban-column kanban-column--${status}`} key={status}>
+              <div className={`kanban-column-header kanban-column-header--${status}`}>
+                <span className="kanban-column-emoji">{config.emoji}</span>
+                <span className="kanban-column-title">{config.label}</span>
+                <span className="kanban-column-count">{columnTodos.length}</span>
               </div>
-
-              <div className="todo-item-bottom">
-                {/* Admin: Assignee değiştirebilir */}
-                {isAdmin && (
-                  <select
-                    className="assignee-select-mini"
-                    value={todo.assignee}
-                    onChange={(e) => updateAssignee(todo.id, e.target.value)}
-                  >
-                    <option value="">Atanmamış</option>
-                    {regularUsers.map((u) => (
-                      <option key={u.username} value={u.username}>
-                        {u.username}
-                      </option>
-                    ))}
-                  </select>
+              <div className="kanban-column-body">
+                {columnTodos.length === 0 && (
+                  <div className="kanban-empty">Görev yok</div>
                 )}
-
-                {/* Durum Değiştirme */}
-                <StatusSelector
-                  currentStatus={todo.status}
-                  onChange={(newStatus) => updateStatus(todo.id, newStatus)}
-                  disabled={!canEdit}
-                />
+                {columnTodos.map((todo) => (
+                  <TodoCard
+                    key={todo.id}
+                    todo={todo}
+                    isAdmin={isAdmin}
+                    user={user}
+                    regularUsers={regularUsers}
+                    onUpdateStatus={updateStatus}
+                    onDelete={deleteTodo}
+                    onUpdateAssignee={updateAssignee}
+                  />
+                ))}
               </div>
             </div>
           );
