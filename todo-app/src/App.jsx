@@ -47,19 +47,21 @@ function Login({ onLogin }) {
 
 function TodoApp({ username, onLogout }) {
   const [todos, setTodos] = useState([
-    { id: 1, text: "Alışveriş yap", done: false },
-    { id: 2, text: "Ödevi bitir", done: false },
+    { id: 1, text: "Alışveriş yap", done: false, assignee: "admin" },
+    { id: 2, text: "Ödevi bitir", done: false, assignee: "" },
   ]);
   const [input, setInput] = useState("");
+  const [assignee, setAssignee] = useState("");
 
   const addTodo = () => {
     const trimmed = input.trim();
     if (!trimmed) return;
     setTodos((prev) => [
       ...prev,
-      { id: Date.now(), text: trimmed, done: false },
+      { id: Date.now(), text: trimmed, done: false, assignee: assignee.trim() },
     ]);
     setInput("");
+    setAssignee("");
   };
 
   const toggleTodo = (id) =>
@@ -77,15 +79,25 @@ function TodoApp({ username, onLogout }) {
         <button onClick={onLogout}>Çıkış ({username})</button>
       </div>
 
-      <div className="todo-input-row">
-        <input
-          type="text"
-          placeholder="Yeni görev ekle..."
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && addTodo()}
-        />
-        <button onClick={addTodo}>Ekle</button>
+      <div className="todo-input-area">
+        <div className="todo-input-row">
+          <input
+            type="text"
+            placeholder="Yeni görev ekle..."
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && addTodo()}
+          />
+          <input
+            type="text"
+            className="assignee-input"
+            placeholder="Atanacak kişi (opsiyonel)"
+            value={assignee}
+            onChange={(e) => setAssignee(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && addTodo()}
+          />
+          <button onClick={addTodo}>Ekle</button>
+        </div>
       </div>
 
       <div className="todo-list">
@@ -100,6 +112,9 @@ function TodoApp({ username, onLogout }) {
               onChange={() => toggleTodo(todo.id)}
             />
             <span className={todo.done ? "done" : ""}>{todo.text}</span>
+            {todo.assignee && (
+              <span className="assignee-badge">👤 {todo.assignee}</span>
+            )}
             <button
               className="delete-btn"
               onClick={() => deleteTodo(todo.id)}
